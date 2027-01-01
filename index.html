@@ -1,103 +1,75 @@
-
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ckb" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DOSKI AI TRADER</title>
+<title>97-trader-Ai</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;padding:20px;background:#080d18;color:white;font-family:Arial}
-header{color:#16d6a0;font-size:25px;font-weight:bold;margin-bottom:30px}
-h2{margin-top:30px}
-.card{background:#142033;padding:20px;border-radius:15px;margin:12px 0}
-.price{font-size:24px;font-weight:bold;margin:12px 0}
-.green{color:#16d6a0}
-.red{color:#ff526b}
-input{width:100%;padding:14px;background:#142033;color:white;border:1px solid #33445c;border-radius:10px;margin:12px 0}
-button{padding:12px 18px;background:#16d6a0;color:#08111c;border:0;border-radius:9px;font-weight:bold}
-table{width:100%;border-collapse:collapse}
-td,th{padding:13px 5px;border-bottom:1px solid #263449;text-align:left}
+body{margin:0;background:#07111f;color:white;font-family:Arial;padding:18px}
+h1{color:#22d3ee;text-align:center}
+.card{background:#132238;padding:16px;border-radius:14px;margin:12px 0}
+select,button{padding:12px;border:0;border-radius:8px;margin:5px}
+button{background:#06b6d4;color:#00111b;font-weight:bold}
+.price{font-size:23px;font-weight:bold;color:#4ade80}
+.signal{font-size:24px;font-weight:bold}
+small{color:#9ca3af}
 </style>
 </head>
 <body>
-<header>◈ DOSKI AI TRADER</header>
-<p>Welcome to your AI Crypto Dashboard</p>
-
+<h1>97-trader-Ai 🚀</h1>
 <div class="card">
-Bitcoin (BTC)
-<div class="price" id="btc">Loading...</div>
+  <h3>بازاڕی کریپتۆ - OKX</h3>
+  <select id="coin">
+    <option value="BTC-USDT">Bitcoin</option>
+    <option value="ETH-USDT">Ethereum</option>
+    <option value="SOL-USDT">Solana</option>
+    <option value="XRP-USDT">XRP</option>
+    <option value="DOGE-USDT">Dogecoin</option>
+  </select>
+  <button onclick="load()">نوێکردنەوە</button>
+  <p>نرخ:</p>
+  <div class="price" id="price">چاوەڕێ بکە...</div>
+  <p>گۆڕانی ٢٤ کاتژمێر:</p>
+  <div id="change">-</div>
 </div>
-
 <div class="card">
-Ethereum (ETH)
-<div class="price" id="eth">Loading...</div>
+  <h3>شیکاری ئۆتۆماتیکی</h3>
+  <div class="signal" id="signal">چاوەڕێ بکە...</div>
+  <p id="detail">نرخەکان بار دەکرێن.</p>
+  <small>ئەمە شیکاری سادایە، نەک پێشبینی دڵنیای AI.</small>
 </div>
-
-<h2>Crypto Market</h2>
-<input id="search" placeholder="Search coin..." oninput="render()">
-<button onclick="load()">Refresh Market</button>
-
-<table>
-<thead><tr><th>Coin</th><th>Price</th><th>24h</th></tr></thead>
-<tbody id="market"><tr><td colspan="3">Loading...</td></tr></tbody>
-</table>
-
-<h2>AI Market Assistant</h2>
-<div class="card">
-<div class="green">DOSKI AI Analysis</div>
-<p id="analysis">Waiting for market data...</p>
-<small>Demo analysis only. Not financial advice.</small>
-</div>
-
-<h2>VIP Trading</h2>
-<div class="card">
-<h3>👑 DOSKI VIP</h3>
-<p>Advanced AI analysis and automated trading.</p>
-<button onclick="alert('Coming soon')">Explore VIP</button>
-</div>
-
 <script>
-let coins=[];
-
 async function load(){
-try{
-let r=await fetch('https://www.okx.com/api/v5/market/tickers?instType=SPOT');
-let j=await r.json();
-if(j.code!=="0")throw Error();
-coins=j.data.filter(x=>x.instId.endsWith('-USDT'));
-let btc=coins.find(x=>x.instId==='BTC-USDT');
-let eth=coins.find(x=>x.instId==='ETH-USDT');
-if(btc)document.getElementById('btc').textContent='$'+Number(btc.last).toLocaleString();
-if(eth)document.getElementById('eth').textContent='$'+Number(eth.last).toLocaleString();
-render();
-analyze();
-}catch(e){
-document.getElementById('market').innerHTML='<tr><td colspan="3">Connection error. Try refresh.</td></tr>';
+ const coin=document.getElementById('coin').value;
+ document.getElementById('price').innerText='بارکردن...';
+ try{
+  const r=await fetch('https://www.okx.com/api/v5/market/ticker?instId='+coin);
+  const j=await r.json();
+  if(j.code!=='0'||!j.data.length)throw Error();
+  const d=j.data[0];
+  const p=Number(d.last);
+  const c=Number(d.open24h);
+  const change=(p-c)/c*100;
+  document.getElementById('price').innerText=p.toLocaleString('en-US')+' USDT';
+  document.getElementById('change').innerText=change.toFixed(2)+'%';
+  if(change>1){
+   document.getElementById('signal').innerText='BUY 🟢';
+   document.getElementById('detail').innerText='نرخ لە ٢٤ کاتژمێری ڕابردوودا بەرز بووەتەوە.';
+  }else if(change< -1){
+   document.getElementById('signal').innerText='SELL 🔴';
+   document.getElementById('detail').innerText='نرخ لە ٢٤ کاتژمێری ڕابردوودا دابەزیوە.';
+  }else{
+   document.getElementById('signal').innerText='HOLD 🟡';
+   document.getElementById('detail').innerText='گۆڕانی نرخ کەمە.';
+  }
+ }catch(e){
+  document.getElementById('price').innerText='هەڵە لە پەیوەندی';
+  document.getElementById('signal').innerText='-';
+  document.getElementById('detail').innerText='تکایە دووبارە هەوڵ بدە.';
+ }
 }
-}
-
-function render(){
-let q=document.getElementById('search').value.toUpperCase();
-let list=coins.filter(x=>x.instId.includes(q)).slice(0,40);
-document.getElementById('market').innerHTML=list.map(x=>{
-let change=x.open24h?(Number(x.last)/Number(x.open24h)-1)*100:0;
-return `<tr><td>${x.instId}</td><td>$${Number(x.last).toLocaleString()}</td><td class="${change>=0?'green':'red'}">${change.toFixed(2)}%</td></tr>`;
-}).join('');
-}
-
-function analyze(){
-let b=coins.find(x=>x.instId==='BTC-USDT');
-if(!b)return;
-let p=(Number(b.last)/Number(b.open24h)-1)*100;
-document.getElementById('analysis').textContent=
-p>2?'Bitcoin has positive 24-hour momentum.':
-p< -2?'Bitcoin has negative 24-hour momentum.':
-'Bitcoin is moving in a relatively narrow range. Wait for confirmation.';
-}
-
 load();
-setInterval(load,60000);
+setInterval(load,30000);
 </script>
 </body>
 </html>
