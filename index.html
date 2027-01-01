@@ -1,75 +1,211 @@
+
 <!DOCTYPE html>
 <html lang="ckb" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>97-trader-Ai</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
-body{margin:0;background:#07111f;color:white;font-family:Arial;padding:18px}
-h1{color:#22d3ee;text-align:center}
-.card{background:#132238;padding:16px;border-radius:14px;margin:12px 0}
-select,button{padding:12px;border:0;border-radius:8px;margin:5px}
-button{background:#06b6d4;color:#00111b;font-weight:bold}
-.price{font-size:23px;font-weight:bold;color:#4ade80}
-.signal{font-size:24px;font-weight:bold}
-small{color:#9ca3af}
+body{margin:0;background:#07111f;color:white;font-family:Arial;padding:15px}
+h1{text-align:center;color:#22d3ee}
+.card{background:#132238;padding:16px;border-radius:14px;margin:13px 0}
+select,button{width:100%;padding:13px;margin-top:9px;border:0;border-radius:8px;font-size:16px}
+button{background:#06b6d4;font-weight:bold}
+input{width:95%;padding:12px;border-radius:8px;margin-top:10px}
+.price{font-size:25px;color:#4ade80;font-weight:bold}
+.signal{font-size:27px;font-weight:bold}
+.info{color:#aabbd0}
 </style>
 </head>
 <body>
-<h1>97-trader-Ai 🚀</h1>
+
+<h1>🚀 97-trader-Ai</h1>
+
 <div class="card">
-  <h3>بازاڕی کریپتۆ - OKX</h3>
-  <select id="coin">
-    <option value="BTC-USDT">Bitcoin</option>
-    <option value="ETH-USDT">Ethereum</option>
-    <option value="SOL-USDT">Solana</option>
-    <option value="XRP-USDT">XRP</option>
-    <option value="DOGE-USDT">Dogecoin</option>
-  </select>
-  <button onclick="load()">نوێکردنەوە</button>
-  <p>نرخ:</p>
-  <div class="price" id="price">چاوەڕێ بکە...</div>
-  <p>گۆڕانی ٢٤ کاتژمێر:</p>
-  <div id="change">-</div>
+<h3>💰 هەموو دراوەکانی OKX</h3>
+<input id="search" placeholder="گەڕان بە ناوی دراو..." oninput="filterCoins()">
+<select id="coin" onchange="loadCoin()">
+<option>چاوەڕێ بکە...</option>
+</select>
+<p>نرخی ئێستا:</p>
+<div class="price" id="price">---</div>
+<p id="change">گۆڕانی ٢٤ کاتژمێر: ---</p>
+<button onclick="loadCoin()">نوێکردنەوە</button>
 </div>
+
 <div class="card">
-  <h3>شیکاری ئۆتۆماتیکی</h3>
-  <div class="signal" id="signal">چاوەڕێ بکە...</div>
-  <p id="detail">نرخەکان بار دەکرێن.</p>
-  <small>ئەمە شیکاری سادایە، نەک پێشبینی دڵنیای AI.</small>
+<h3>📊 هێڵکاری نرخ - ١ کاتژمێر</h3>
+<canvas id="chart"></canvas>
 </div>
+
+<div class="card">
+<h3>🤖 شیکاری تەکنیکی</h3>
+<p>RSI: <b id="rsi">---</b></p>
+<p>MACD: <b id="macd">---</b></p>
+<div class="signal" id="signal">چاوەڕێ بکە...</div>
+<p class="info" id="detail">شیکاری بار دەکرێت.</p>
+</div>
+
+<p class="info" style="text-align:center">
+داتاکان لە OKX وەردەگیرێن. سیگناڵەکان پێشبینی دڵنیا نین.
+</p>
+
 <script>
-async function load(){
- const coin=document.getElementById('coin').value;
- document.getElementById('price').innerText='بارکردن...';
+let coins=[];
+let chart=null;
+
+async function init(){
  try{
-  const r=await fetch('https://www.okx.com/api/v5/market/ticker?instId='+coin);
+  const r=await fetch(
+   'https://www.okx.com/api/v5/market/tickers?instType=SPOT'
+  );
   const j=await r.json();
-  if(j.code!=='0'||!j.data.length)throw Error();
-  const d=j.data[0];
-  const p=Number(d.last);
-  const c=Number(d.open24h);
-  const change=(p-c)/c*100;
-  document.getElementById('price').innerText=p.toLocaleString('en-US')+' USDT';
-  document.getElementById('change').innerText=change.toFixed(2)+'%';
-  if(change>1){
-   document.getElementById('signal').innerText='BUY 🟢';
-   document.getElementById('detail').innerText='نرخ لە ٢٤ کاتژمێری ڕابردوودا بەرز بووەتەوە.';
-  }else if(change< -1){
-   document.getElementById('signal').innerText='SELL 🔴';
-   document.getElementById('detail').innerText='نرخ لە ٢٤ کاتژمێری ڕابردوودا دابەزیوە.';
-  }else{
-   document.getElementById('signal').innerText='HOLD 🟡';
-   document.getElementById('detail').innerText='گۆڕانی نرخ کەمە.';
-  }
+  if(j.code!=='0') throw Error('API error');
+
+  coins=j.data.filter(x=>x.instId.endsWith('-USDT'));
+  coins.sort((a,b)=>a.instId.localeCompare(b.instId));
+
+  const s=document.getElementById('coin');
+  s.innerHTML='';
+  coins.forEach(c=>{
+   const o=document.createElement('option');
+   o.value=c.instId;
+   o.textContent=c.instId;
+   s.appendChild(o);
+  });
+
+  await loadCoin();
  }catch(e){
-  document.getElementById('price').innerText='هەڵە لە پەیوەندی';
-  document.getElementById('signal').innerText='-';
-  document.getElementById('detail').innerText='تکایە دووبارە هەوڵ بدە.';
+  document.getElementById('price').innerText='پەیوەندی سەرکەوتوو نەبوو';
  }
 }
-load();
-setInterval(load,30000);
+
+function filterCoins(){
+ const q=document.getElementById('search').value.toUpperCase();
+ const s=document.getElementById('coin');
+ s.innerHTML='';
+ coins.filter(c=>c.instId.includes(q)).forEach(c=>{
+  const o=document.createElement('option');
+  o.value=c.instId;
+  o.textContent=c.instId;
+  s.appendChild(o);
+ });
+ if(s.value) loadCoin();
+}
+
+function ema(values,period){
+ const k=2/(period+1);
+ let result=[];
+ let prev=values[0];
+ result.push(prev);
+ for(let i=1;i<values.length;i++){
+  prev=values[i]*k+prev*(1-k);
+  result.push(prev);
+ }
+ return result;
+}
+
+function calculateRSI(values){
+ if(values.length<15)return 50;
+ let gains=0,losses=0;
+ for(let i=values.length-14;i<values.length;i++){
+  const d=values[i]-values[i-1];
+  if(d>0)gains+=d;
+  else losses-=d;
+ }
+ if(losses===0)return 100;
+ return 100-(100/(1+gains/losses));
+}
+
+async function loadCoin(){
+ const id=document.getElementById('coin').value;
+ if(!id)return;
+
+ document.getElementById('signal').innerText='شیکاری دەکرێت...';
+
+ try{
+  const [tr,cr]=await Promise.all([
+   fetch('https://www.okx.com/api/v5/market/ticker?instId='+id),
+   fetch('https://www.okx.com/api/v5/market/candles?instId='+id+'&bar=1H&limit=100')
+  ]);
+
+  const tj=await tr.json();
+  const cj=await cr.json();
+  if(tj.code!=='0'||cj.code!=='0')throw Error();
+
+  const t=tj.data[0];
+  const price=Number(t.last);
+  const pct=(price-Number(t.open24h))/Number(t.open24h)*100;
+
+  document.getElementById('price').innerText=
+   price.toLocaleString('en-US')+' USDT';
+  document.getElementById('change').innerText=
+   'گۆڕانی ٢٤ کاتژمێر: '+pct.toFixed(2)+'%';
+
+  const candles=cj.data.slice().reverse();
+  const closes=candles.map(x=>Number(x[4]));
+
+  const rsi=calculateRSI(closes);
+  const fast=ema(closes,12);
+  const slow=ema(closes,26);
+  const line=fast.map((v,i)=>v-slow[i]);
+  const sig=ema(line,9);
+  const macd=line[line.length-1];
+  const signalLine=sig[sig.length-1];
+
+  document.getElementById('rsi').innerText=rsi.toFixed(2);
+  document.getElementById('macd').innerText=macd.toFixed(6);
+
+  if(rsi<30 && macd>signalLine){
+   document.getElementById('signal').innerText='BUY 🟢';
+   document.getElementById('detail').innerText=
+    'RSI نزمە و MACD نیشانەی بەرزبوونەوە دەدات.';
+  }else if(rsi>70 && macd<signalLine){
+   document.getElementById('signal').innerText='SELL 🔴';
+   document.getElementById('detail').innerText=
+    'RSI بەرزە و MACD نیشانەی لاوازبوون دەدات.';
+  }else{
+   document.getElementById('signal').innerText='HOLD 🟡';
+   document.getElementById('detail').innerText=
+    'سیگناڵی ڕوونی کڕین یان فرۆشتن نییە.';
+  }
+
+  const labels=candles.map(x=>
+   new Date(Number(x[0])).toLocaleTimeString()
+  );
+
+  if(chart)chart.destroy();
+  chart=new Chart(document.getElementById('chart'),{
+   type:'line',
+   data:{
+    labels:labels,
+    datasets:[{
+     label:id+' USDT',
+     data:closes,
+     borderColor:'#22d3ee',
+     borderWidth:2,
+     pointRadius:0
+    }]
+   },
+   options:{
+    responsive:true,
+    plugins:{legend:{labels:{color:'white'}}},
+    scales:{
+     x:{ticks:{color:'white',maxTicksLimit:6}},
+     y:{ticks:{color:'white'}}
+    }
+   }
+  });
+
+ }catch(e){
+  document.getElementById('signal').innerText='هەڵە لە پەیوەندی';
+  document.getElementById('detail').innerText=
+   'دووبارە هەوڵ بدە.';
+ }
+}
+
+init();
 </script>
 </body>
 </html>
